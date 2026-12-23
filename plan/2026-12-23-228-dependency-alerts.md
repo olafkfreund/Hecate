@@ -169,7 +169,11 @@ together. No data or API changes.
 - 2: `python3 -I alerts.py` → 49 alerts, 0 uncleared
 - 2: `npm ci, then npm run lint, typecheck, test and build` → exit 0, 18 files and 118 tests passed
 - O2: `go build, go vet with and without tags, go test -race, golangci-lint, docker build` → all exit 0
+- 3: `make oidc-check` → sign-in works: Dex issued a token, the cluster accepted it, the API answered 200
+- 3: `headless browser, signed in through Dex, opening all 8 pages` → 0 console errors, 0 failed requests (empty cluster, so no charts with data and no detail views)
+- O3: `make oidc-check` → sign-in works
 
 ## Review triage
 
 - codex r1: not obtained (quota_exhausted)
+- codex-diff r1: not obtained (quota_exhausted)
