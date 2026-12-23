@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 issue: 228
 spec: spec/2026-12-23-228-dependency-alerts.md
 tiers:
