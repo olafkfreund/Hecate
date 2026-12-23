@@ -410,6 +410,19 @@ both ranges. **The cross product is not tested** — new Flux on old Kubernetes 
 combination CI exercises — and the pairing puts together the versions most likely to
 break rather than pretending to more coverage than nine jobs would buy.
 
+**Known issue: k3s with kine below 0.16.5.** The first Bundle can be missing from every
+list ([#110](https://github.com/olafkfreund/Hecate/issues/110)). The Beacon is Ready and
+names it as `latestBundle`, and `kubectl get bundle <name>` finds it, but
+`kubectl get bundles` does not show it and no Gate offers it. Use k3s v1.34.13, v1.35.12,
+v1.36.8 or later. Until you can upgrade, any update to the Bundle brings it back:
+
+```console
+$ kubectl annotate bundle <name> -n <namespace> hecate.dev/relist="$(date +%s)"
+```
+
+Other clusters backed by kine may be affected too. Clusters backed by etcd are not
+expected to be.
+
 The API is `v1alpha1` and can still change incompatibly. Deprecations follow Flux's own
 rules — three months' notice once a replacement exists, and a removal that fails the
 rollout rather than silently pruning fields. Read the

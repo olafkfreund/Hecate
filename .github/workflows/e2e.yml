@@ -52,11 +52,11 @@ jobs:
         # matrix says so rather than implying otherwise.
         include:
           - flux: '2.7'
-            k3s: 'rancher/k3s:v1.34.10-k3s1'   # N-2
+            k3s: 'rancher/k3s:v1.34.13-k3s1'   # N-2
           - flux: '2.8'
-            k3s: 'rancher/k3s:v1.35.7-k3s1'    # N-1
+            k3s: 'rancher/k3s:v1.35.12-k3s1'   # N-1
           - flux: '2.9'
-            k3s: 'rancher/k3s:v1.36.3-k3s1'    # N
+            k3s: 'rancher/k3s:v1.36.8-k3s1'    # N
     steps:
       # Before anything: a k3d node is a container on the runner's filesystem,
       # so the kubelet's eviction threshold is measured against whatever the
