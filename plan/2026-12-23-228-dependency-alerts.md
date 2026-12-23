@@ -163,3 +163,4 @@ None yet.
 
 ## Review triage
 
+- codex r1: not obtained (quota_exhausted)
