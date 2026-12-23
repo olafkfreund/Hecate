@@ -176,13 +176,12 @@ func TestCrossingAgainstRealAPI(t *testing.T) {
 
 	reconcileBeacon(t, beaconReconciler, "app")
 
-	// Read by the name the Beacon reports rather than by listing. On k3s the
-	// two disagree: a GET finds a Bundle that a LIST — namespaced *and*
-	// cluster-wide, at a newer resourceVersion, still empty five seconds later
-	// — does not return. That is a storage-layer inconsistency under kine, not
-	// something Hecate can fix, and it cost #110 four wrong diagnoses. A GET is
-	// also simply the better assertion: it checks the object the system named,
-	// instead of counting rows.
+	// Read by the name the Beacon reports rather than by listing. On k3s with
+	// kine below 0.16.5 (k3s-io/kine#731, #110) the first object of a new
+	// resource can stay out of the apiserver's watch cache for good: a GET finds
+	// the Bundle, a LIST never does, and it does not heal. The cure is a newer
+	// k3s, which e2e.yml pins. A GET is also simply the better assertion: it
+	// checks the object the system named, instead of counting rows.
 	emitted := emittedBundle(t, c, "the Beacon to emit a Bundle")
 	if got := emitted.Spec.Artifacts[0].Image.Digest; got != digests["1.1.0"] {
 		t.Errorf("Bundle pinned %s, want the digest of 1.1.0 (%s)", got, digests["1.1.0"])
@@ -227,23 +226,18 @@ func TestCrossingAgainstRealAPI(t *testing.T) {
 	// Production must refuse until staging has cleared the Bundle.
 	//
 	// Staging is crossed first, and reconciled until it does rather than once.
-	// The Gate lists Bundles, and on k3s a LIST can miss an object a GET
-	// already returns — the inconsistency documented above, and the cause of
-	// #110. That matters twice here. A Gate whose list came back empty has not
-	// refused, it was asked too early; and production refusing under an empty
-	// list would pass the assertion below while asserting nothing at all.
+	// The Gate lists Bundles, and an empty list is not a refusal: production
+	// refusing under one would pass the assertion below while asserting nothing
+	// at all.
 	//
 	// Once staging has crossed, the Bundle is demonstrably visible to a Gate
 	// controller in this namespace, so production's refusal is a verdict rather
-	// than an absence. The deployed controller needs none of this: it is
-	// requeued and tries again, so a stale read costs it one interval. Only a
-	// test calling Reconcile by hand can mistake the gap for a decision.
+	// than an absence.
 	//
-	// Bounded at three minutes, not thirty seconds. Driving Reconcile by hand
-	// makes the *reconciler* fast, but it does not make kine consistent: this
-	// loop waits on the storage layer catching up, and on a loaded runner that
-	// has taken longer than thirty seconds. Same bound the deployed-controller
-	// waits in incluster_test.go use, for the same reason.
+	// On a cluster with kine below 0.16.5 (#110) this wait can fail, and should:
+	// the Bundle never appears in a LIST, so the deployed Gate would never see
+	// it either. No bound outlasts that. Three minutes is for a loaded runner,
+	// the same bound the deployed-controller waits in incluster_test.go use.
 	waitFor(t, 3*time.Minute, "staging to start a crossing", func() bool {
 		reconcileGate(t, gateReconciler, "staging")
 		return len(passagesFor(t, c, "staging")) > 0
@@ -304,9 +298,8 @@ func reconcileGate(t *testing.T, r *gate.Reconciler, name string) {
 // emittedBundle waits for the Beacon to name a Bundle in its status and returns
 // that Bundle, read by name.
 //
-// **Deliberately not a list.** On k3s a GET finds Bundles that a LIST does not
-// return — namespaced and cluster-wide, at a newer resourceVersion, still
-// missing five seconds later. That is a storage inconsistency in kine rather
+// **Deliberately not a list.** On k3s with kine below 0.16.5 a GET can find a
+// Bundle that no LIST ever returns (k3s-io/kine#731). That is a kine bug rather
 // than anything Hecate does, and #110 spent four rounds mistaking it for a bug
 // in the emit path because every assertion here was built on counting rows.
 //
@@ -332,14 +325,14 @@ func emittedBundle(t *testing.T, c client.Client, why string) *v1alpha1.Bundle {
 	}, func() string { return beaconStatus(t, c) }, func() string { return bundleForensics(t, c) })
 
 	// Still worth knowing when the two reads disagree, because the Gate
-	// controller lists Bundles the same way the test used to. Logged rather
-	// than failed: it is the cluster's inconsistency, not ours, and hiding it
-	// entirely would leave nobody any the wiser next time.
+	// controller lists Bundles the same way the test used to and would never
+	// offer this one. Logged rather than failed: it is the cluster's bug, not
+	// ours, and hiding it would leave nobody any the wiser next time.
 	var listed v1alpha1.BundleList
 	if err := c.List(ctx, &listed, client.InNamespace(namespace)); err == nil && len(listed.Items) == 0 {
-		t.Logf("note: a LIST returns no Bundles while a GET finds %s — the k3s/kine "+
-			"inconsistency from #110. Harmless here; the Gate would see it a "+
-			"reconcile later.", bundle.Name)
+		t.Logf("note: a LIST returns no Bundles while a GET finds %s — kine below "+
+			"0.16.5 (#110); it does not heal, and a Gate will not see this "+
+			"Bundle.", bundle.Name)
 	}
 	return &bundle
 }
@@ -484,15 +477,12 @@ func bundleForensics(t *testing.T, c client.Client) string {
 			bundle.CreationTimestamp, bundle.DeletionTimestamp, bundle.ResourceVersion)
 
 		// The heart of #110: a GET by name finds a Bundle that a LIST does not
-		// return, from the same uncached client, in the same namespace. Both
-		// should be quorum reads, so this should be impossible.
+		// return, from the same uncached client, in the same namespace.
 		//
-		// Comparing resourceVersions says which story to believe. A list whose
-		// own rv is older than the object's is a stale read — k3d runs k3s,
-		// which is backed by kine rather than etcd, and that is where a
-		// list/get disagreement would come from. An rv at or past the object's
-		// means the list was current and genuinely did not contain it, which
-		// would be a much stranger bug and worth knowing early.
+		// Comparing resourceVersions says whether this is that bug. An empty
+		// list at an rv past the object's is exactly it: kine below 0.16.5 lost
+		// the create event, the apiserver's watch cache never got the object,
+		// and no later LIST will return it.
 		var again v1alpha1.BundleList
 		if err := c.List(ctx, &again, client.InNamespace(namespace)); err != nil {
 			out += fmt.Sprintf("  re-LIST: %s\n", err)
