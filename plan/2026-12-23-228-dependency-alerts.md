@@ -154,12 +154,21 @@ together. No data or API changes.
 
 ## Deviations
 
-None yet.
+- Step 2 also runs `npm update semver`. Alert #97 (semver 7.8.5, fixed in 7.8.6) was
+  opened after the plan was written. It changes only `ui/package-lock.json`: semver
+  7.8.5 to 7.8.6 and 6.3.1 to 6.3.2. Alert #96 (cross-spawn) was already covered.
 
 ## Evidence
 
 - 1 red: `python3 -I alerts.py` on ce38da6 → 47 alerts, 47 uncleared
 - 2 red: `python3 -I alerts.py` on ce38da6 → 47 alerts, 47 uncleared
+
+- 1: `python3 -I alerts.py` → 49 alerts, 0 uncleared
+- 1: `go mod tidy -diff` → empty; the go directive is still 1.26.5
+- 1: `nix build .#default` → exit 0
+- 2: `python3 -I alerts.py` → 49 alerts, 0 uncleared
+- 2: `npm ci, then npm run lint, typecheck, test and build` → exit 0, 18 files and 118 tests passed
+- O2: `go build, go vet with and without tags, go test -race, golangci-lint, docker build` → all exit 0
 
 ## Review triage
 

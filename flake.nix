@@ -35,7 +35,7 @@
           # artefacts and untracked scratch never reach the derivation.
           src = self;
 
-          vendorHash = "sha256-2pSxv4yComZKf+lyNtzVxTH/Bg6wjdKOjAVRY3E2w28=";
+          vendorHash = "sha256-IxKLsVgSDWvOuSwQdfByc7sbeSRxmOREvuWeTxhUUjI=";
 
           subPackages = [
             "cmd/hecate-controller"
