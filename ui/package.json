@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "lucide-react": "0.548.0",
-    "next": "^16.2.11",
+    "next": "^16.4.5",
     "next-themes": "0.4.6",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -31,10 +31,11 @@
     "jsdom": "^27.0.0",
     "tailwindcss": "4.1.16",
     "typescript": "5.9.3",
-    "vitest": "^3.2.6"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "postcss": "^8.5.23",
-    "sharp": "^0.35.0"
+    "sharp": "^0.35.5",
+    "vite": "^7.3.8"
   }
 }
