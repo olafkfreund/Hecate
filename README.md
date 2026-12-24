@@ -379,8 +379,8 @@ rejecting them.
 
 ```console
 $ kubectl apply --server-side -f \
-    https://github.com/olafkfreund/Hecate/releases/download/v0.1.0/crds.yaml
-$ helm upgrade hecate oci://ghcr.io/olafkfreund/charts/hecate --version 0.1.0 \
+    https://github.com/olafkfreund/Hecate/releases/download/v0.9.0/crds.yaml
+$ helm upgrade hecate oci://ghcr.io/olafkfreund/charts/hecate --version 0.9.0 \
     --namespace hecate-system
 ```
 
@@ -403,7 +403,7 @@ field list is a v1 deliverable.
 |---|---|---|
 | **Flux** | The three minors Flux itself supports — currently v2.7, v2.8, v2.9 | every e2e run, one leg each |
 | **Kubernetes** | N-2 — currently v1.34, v1.35, v1.36 | the same three legs, one version each |
-| **Hecate** | The latest two minors | nothing yet; there is no release |
+| **Hecate** | The latest two minors | nothing; no job tests an older minor |
 
 Each e2e leg pairs one Flux with one Kubernetes, oldest with oldest, so three jobs cover
 both ranges. **The cross product is not tested** — new Flux on old Kubernetes is not a

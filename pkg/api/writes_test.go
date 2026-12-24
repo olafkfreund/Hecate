@@ -2,6 +2,8 @@ package api
 
 import (
 	"net/http"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -34,6 +36,34 @@ func TestBindingAnArbitraryRoleIsRefused(t *testing.T) {
 		rec := call(t, s, "t", http.MethodPost, rbacGrants, body)
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("role %q: got %d, want 400 — only the chart's own roles may be bound", role, rec.Code)
+		}
+	}
+}
+
+func TestTheChartLetsTheServerBindEveryRoleItOffers(t *testing.T) {
+	// Kubernetes refuses a binding unless the ServiceAccount's `bind` rule names
+	// the role, so a role on one list only is a settings option that always fails.
+	const path = "../../charts/hecate/templates/rbac.yaml"
+	chart, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := regexp.MustCompile(`verbs: \["bind"\]\s+resourceNames: \[([^\]]*)\]`).FindSubmatch(chart)
+	if rule == nil {
+		t.Fatalf("no bind rule restricted by resourceNames in %s", path)
+	}
+	inChart := map[string]bool{}
+	for _, name := range regexp.MustCompile(`"([^"]+)"`).FindAllSubmatch(rule[1], -1) {
+		inChart[string(name[1])] = true
+	}
+	for role := range bindableRoles {
+		if !inChart[role] {
+			t.Errorf("the API offers %s but the chart's bind rule does not name it", role)
+		}
+	}
+	for role := range inChart {
+		if _, ok := bindableRoles[role]; !ok {
+			t.Errorf("the chart's bind rule names %s, which the API never offers", role)
 		}
 	}
 }

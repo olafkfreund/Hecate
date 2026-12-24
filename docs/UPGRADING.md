@@ -67,7 +67,53 @@ Changes that alter what Hecate *does* rather than what it offers — the kind th
 look like a regression if you meet them without warning. New features are not
 listed here; the release notes cover those.
 
-### Unreleased
+### 0.9.0
+
+There are no CRD changes since 0.8.2.
+
+**A Flagger verdict has to be newer than the crossing.** A Canary counts only if it
+changed phase after the Bundle entered the Gate. Before, the previous crossing's
+success could clear a new Bundle. If a crossing does not make Flagger run a new
+analysis, for example because the pod spec did not change, the Bundle now stays
+unverified and does not move on.
+
+**A Beacon `paths` filter no longer matches at the edge of the clone.** When nobody
+had touched the path within `historyLimit`, the oldest commit in the clone counted
+as a match, and a new Bundle could follow every push. Such a path now resolves to
+nothing, and the Beacon says so. If you filter by path, check which Bundles those
+Beacons emitted before the upgrade.
+
+**A Gate that stays `Progressing` after a later commit clears on its next crossing,
+not on the upgrade.** Crossings that finished before the upgrade keep the exact
+revision they waited for.
+
+**Suspend, resume and reconcile check the kind they change.** They used to check
+`patch kustomizations` whatever the target was. A custom role with only that right
+can no longer act on a HelmRelease or a source. `hecate-flux-operator` already
+covers them.
+
+**Git steps refuse a path that leaves the checkout through a symlink.** If a
+repository relies on such a link, the step now fails.
+
+**`oci-pull` fails where it used to cut a file short.** The limits are 64 MiB for a
+file, 512 MiB for an archive and 10000 entries.
+
+**ECR and Google registries use the pod's own cloud identity** (IRSA or Workload
+Identity) when no Secret is given. A Secret still wins. Azure is not covered.
+
+**Granting a role can return `409`.** Two different subjects can map to the same
+binding name. The second one was told the grant existed when it did not. Settings
+also return an error when the API server fails, instead of leaving namespaces out.
+
+**Time to restore is not recorded when a `Degraded` Gate goes `Unknown`.** Expect
+fewer, longer outages in that metric.
+
+**With writable settings, Hecate may bind two more roles:** `hecate-flux-operator`
+and `hecate-author`. The API already offered both, but the chart did not allow it, so
+granting them failed. Nobody gets either role unless someone who may create
+ClusterRoleBindings grants it.
+
+### 0.4.0
 
 **`hecate approve` now refuses when Fides will not count the approval.** It
 previously reported success.

@@ -184,7 +184,7 @@ prevent.
 |---|---|---|
 | Kubernetes | N-2 — currently v1.34, v1.35, v1.36 | one e2e leg each |
 | Flux | The three minors Flux itself supports — v2.7, v2.8, v2.9 | one e2e leg each |
-| Hecate | The latest **two** minors | nothing; there is no release yet |
+| Hecate | The latest **two** minors | nothing; no job tests an older minor |
 
 The three e2e legs each pin one Flux **and** one Kubernetes, paired oldest-with-oldest.
 That covers both ranges in three jobs rather than nine, at the cost of never testing the

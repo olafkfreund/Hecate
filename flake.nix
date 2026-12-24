@@ -15,7 +15,7 @@
     }:
     let
       # Bump in lockstep with the git tag when cutting a release.
-      version = "0.8.2";
+      version = "0.9.0";
 
       systems = [
         "x86_64-linux"

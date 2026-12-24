@@ -69,7 +69,7 @@ subjects:
 
   What keeps it from being an escalation path is not this file. hecate-api
   authorises the CALLER against each of these resources before it writes, and
-  will only bind the three roles the chart creates for people — because
+  will only bind the roles the chart creates for people — because
   Kubernetes' own escalation prevention compares the writer's rights, and the
   writer here is the ServiceAccount rather than the person clicking. See
   pkg/api/writes.go and its tests.
@@ -82,7 +82,7 @@ metadata:
 rules:
   # Granting people roles. `bind` is what lets the ServiceAccount create a
   # binding to a role it does not itself hold, and it is restricted by name to
-  # the three the chart creates — so this cannot be used to hand out anything
+  # the roles the chart creates — so this cannot be used to hand out anything
   # else, whatever the API were asked to do.
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["clusterrolebindings"]
@@ -90,7 +90,7 @@ rules:
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["clusterroles"]
     verbs: ["bind"]
-    resourceNames: ["hecate-viewer", "hecate-promoter", "hecate-approver"]
+    resourceNames: ["hecate-viewer", "hecate-promoter", "hecate-approver", "hecate-flux-operator", "hecate-author"]
   # Remote cluster credentials, which are kubeconfigs.
   - apiGroups: [""]
     resources: ["secrets"]
